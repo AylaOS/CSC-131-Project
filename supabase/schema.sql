@@ -48,12 +48,16 @@ values ('photos', 'photos', false)
 on conflict (id) do nothing;
 
 
---   driver     -> survey only,       supervisor -> everything 
+-- FR3 roles (pages per role are in server/roles.js):
+--   driver     -> survey
+--   supervisor -> survey, dashboard, reports (view only), history, map
+--   oos_staff  -> dashboard, reports + export, history, map
+--   admin      -> everything + export
 
 create table if not exists profiles (
   id         uuid primary key references auth.users(id) on delete cascade,
   full_name  text not null,
-  role       text not null default 'driver' check (role in ('driver', 'supervisor')),
+  role       text not null default 'driver' check (role in ('driver', 'supervisor', 'oos_staff', 'admin')),
   active     boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -82,6 +86,25 @@ alter table collections add column if not exists submitted_by uuid references au
 alter table bins enable row level security;
 alter table profiles enable row level security;
 
--- To make someone a supervisor, run:
---   update profiles set role = 'supervisor'
+-- FR3: databases created before the OoS Staff and Administrator roles existed only allow
+-- 'driver' and 'supervisor'. Replace that check so all four roles are allowed.
+alter table profiles drop constraint if exists profiles_role_check;
+alter table profiles add constraint profiles_role_check
+  check (role in ('driver', 'supervisor', 'oos_staff', 'admin'));
+
+-- FR13: bin IDs are account-stream-number, e.g. 201003-T1: the bin's account number,
+-- T/R/O for Trash/Recycling/Organics, then the bin's number at that account.
+alter table bins drop constraint if exists bin_id_format;
+alter table bins add constraint bin_id_format check (
+  bin_id ~ '^[0-9]+-[TRO][0-9]+$'
+  and split_part(bin_id, '-', 1) = account_number
+  and left(split_part(bin_id, '-', 2), 1) = left(waste_stream, 1)
+);
+
+-- FR32: records entered offline carry an ID made in the browser. The server uses it
+-- so a record that is sent twice (lost reply, retry) is only saved once.
+alter table collections add column if not exists client_ref uuid unique;
+
+-- To change someone's role, run (role is 'driver', 'supervisor', 'oos_staff' or 'admin'):
+--   update profiles set role = 'oos_staff'
 --   where id = (select id from auth.users where email = 'someone@csus.edu');

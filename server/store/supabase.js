@@ -59,8 +59,20 @@ module.exports = {
   //return new record's id
   async insertCollection(row) {
     const { data, error } = await supabase.from("collections").insert(row).select("id").single();
+    //23505 = unique violation: the same offline record arrived twice at the same moment, keep the first one
+    if (error && error.code === "23505" && row.client_ref) {
+      const existing = await module.exports.findCollectionByClientRef(row.client_ref);
+      if (existing) return existing.id;
+    }
     check(error, "Couldn't save the collection record");
     return data.id;
+  },
+
+  //FR32: find a record by the ID the browser gave it, so retries don't create duplicates
+  async findCollectionByClientRef(clientRef) {
+    const { data, error } = await supabase.from("collections").select("id").eq("client_ref", clientRef).maybeSingle();
+    check(error, "Record lookup failed");
+    return data;
   },
 
   async insertCollections(rows) {

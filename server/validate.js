@@ -38,6 +38,11 @@ function checkDate(value) {
   return value;
 }
 
+//today's date in Sacramento as YYYY-MM-DD (the server itself may run in another time zone)
+function todayOnCampus() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+}
+
 //00:00 to 23:59, always returned as HH:MM
 function checkTime(value) {
   const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || ""));
@@ -51,6 +56,17 @@ function list(value) {
   return [...new Set(items.map(s => text(s, 100)).filter(Boolean))];
 }
 
+//FR13: bin IDs are account-stream-number, e.g. 201003-T1 (account 201003, Trash, bin 1).
+//The same rule is a check constraint on the bins table (supabase/schema.sql).
+const STREAM_LETTER = { Trash: "T", Recycling: "R", Organics: "O" };
+function checkBinId(binId, accountNumber, wasteStream) {
+  const match = /^(\d+)-([TRO])(\d+)$/.exec(String(binId || ""));
+  if (!match) throw new ValidationError("Bin ID must look like 201003-T1 (account-stream-number).");
+  if (match[1] !== String(accountNumber)) throw new ValidationError("Bin ID must start with the bin's account number.");
+  if (match[2] !== STREAM_LETTER[wasteStream]) throw new ValidationError("Bin ID's letter must match the waste stream (T, R or O).");
+  return binId;
+}
+
 function buildCollectionRow(input, bin) {
   const r = input || {};
 
@@ -60,9 +76,9 @@ function buildCollectionRow(input, bin) {
   const date = checkDate(r.date);
   const time = checkTime(r.time);
 
-  //check date is valid (not from the past/future)
-  const ageDays = (Date.now() - new Date(`${r.date}T12:00:00`).getTime()) / 86400000;
-  if (ageDays < -1.5 || ageDays > 30) throw new ValidationError("Date is outside the allowed range.");
+  //FR11: no more than 30 days in the past or one day in the future, counted in calendar days on campus
+  const daysAhead = (Date.parse(date) - Date.parse(todayOnCampus())) / 86400000;
+  if (daysAhead > 1 || daysAhead < -30) throw new ValidationError("Date must be within the last 30 days and no more than one day ahead.");
 
   const service = oneOf(r.serviceCompleted, SERVICE, "serviceCompleted");
   const fullness = r.fullness === "" || r.fullness == null ? null : Number(r.fullness);
@@ -102,4 +118,4 @@ function buildCollectionRow(input, bin) {
   };
 }
 
-module.exports = { buildCollectionRow, ValidationError, OPTIONS };
+module.exports = { checkBinId, buildCollectionRow, ValidationError, OPTIONS };

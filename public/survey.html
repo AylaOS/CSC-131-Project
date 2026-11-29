@@ -42,12 +42,16 @@
     <!-- Shown after a successful submission -->
     <section id="success-panel" class="panel success-panel" hidden tabindex="-1" aria-live="polite">
       <p class="success-icon" aria-hidden="true">✓</p>
-      <h2>Collection record submitted</h2>
+      <h2 id="success-title">Collection record submitted</h2>
       <p id="success-detail"></p>
       <button type="button" class="primary-button" id="new-record">Submit another record</button>
     </section>
 
     <div id="qr-banner" class="notice" hidden></div>
+    <div id="offline-notice" class="notice warning" role="status" hidden></div>
+
+    <!-- FR32: records saved on this device that haven't uploaded yet (filled in by outbox.js) -->
+    <section id="outbox-panel" class="panel outbox-panel" aria-live="polite" hidden></section>
 
     <form id="collection-form" novalidate>
       <fieldset>
@@ -153,6 +157,7 @@
   <script src="data.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="app.js"></script>
+  <script src="outbox.js"></script>
   <script src="survey.js"></script>
 </body>
 </html>

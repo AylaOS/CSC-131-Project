@@ -36,6 +36,9 @@
   </nav>
 
   <main class="home-content">
+    <!-- FR27: bins that keep overflowing, for managers (filled in by alerts.js) -->
+    <section id="alerts-panel" class="panel alerts-panel" role="alert" hidden></section>
+
     <section class="welcome-section">
       <p class="eyebrow">Collection Portal</p>
       <h2>Welcome, <span data-user-name></span></h2>
@@ -44,7 +47,10 @@
         Supervisors and Office of Sustainability staff use the records to right-size pickups and fix problems early.
       </p>
 
-      <a class="primary-button" href="survey.html">Submit Collection Record</a>
+      <a class="primary-button" data-page-link="survey" href="survey.html">Submit Collection Record</a>
+
+      <!-- FR32: records saved on this device that haven't uploaded yet (filled in by outbox.js) -->
+      <section id="outbox-panel" class="panel outbox-panel" aria-live="polite" hidden></section>
     </section>
 
     <section class="quick-links" aria-labelledby="quick-links-title">
@@ -65,9 +71,9 @@
         <small>CSV exports, recommendations, work requests, QR labels</small>
       </a>
 
-      <a class="quick-link" data-page-link="map" href="collections%20map.html">
-         <span>Collection Map</span>
-         <small>Last pickup and issues at each campus location</small>
+       <a class="quick-link" data-page-link="map" href="collections%20map.html">
+        <span>Collection Map</span>
+        <small>Last pickup and issues at each campus location</small>
       </a>
 
     </section>
@@ -80,5 +86,7 @@
   <script src="data.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="app.js"></script>
+  <script src="outbox.js"></script>
+  <script src="alerts.js"></script>
 </body>
 </html>

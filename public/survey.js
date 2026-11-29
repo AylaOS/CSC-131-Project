@@ -11,6 +11,7 @@
   const PHOTO_MAX_SIDE = 1280; //pixels to keep each JPEG around 200 KB
   const PHOTO_QUALITY = 0.7;
   const DRIVERS_KEY = "wasteCollectionDrivers";
+  const SURVEY_DATA_KEY = "wasteCollectionSurveyData"; //FR32: bin list + form options kept for offline use
 
   const $ = selector => document.querySelector(selector);
   const el = {
@@ -39,6 +40,8 @@
     success: $("#success-panel"),
     successDetail: $("#success-detail"),
     newRecord: $("#new-record"),
+    successTitle: $("#success-title"),
+    offlineNotice: $("#offline-notice"),
     status: $("#connection-status")
   };
 
@@ -57,9 +60,10 @@
     form.querySelectorAll("button, input, select, textarea").forEach(c => { c.disabled = true; });
 
     try {
-      const [me, options, binData] = await Promise.all([window.authReady, getJson("/api/options"), getJson("/api/bins")]);
+      const me = await window.authReady;
+      const { options, bins: binList } = await loadSurveyData();
       el.driver.value = me.name; //name comes from the logged-in account
-      bins = binData.bins || [];
+      bins = binList;
       buildForm(options);
       form.querySelectorAll("button, input, select, textarea").forEach(c => { c.disabled = false; });
       el.bin.disabled = true; //until the location is picked
@@ -80,11 +84,39 @@
         }
       }
     } catch (err) {
-      showError(`Couldn't load the bin list from the server. Refresh the page to try again. (${err.message})`);
+      showError(err.userMessage || `Couldn't load the bin list from the server. Refresh the page to try again. (${err.message})`);
     }
 
     form.addEventListener("submit", onSubmit);
     el.newRecord.addEventListener("click", resetForNextRecord);
+  }
+
+  /* FR32: form options and bins come from the server when online (and are saved on this
+     device); offline, the saved copy is used. */
+  async function loadSurveyData() {
+    try {
+      const [options, binData] = await Promise.all([getJson("/api/options"), getJson("/api/bins")]);
+      const data = { options, bins: binData.bins || [], savedAt: new Date().toISOString() };
+      try { localStorage.setItem(SURVEY_DATA_KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
+      return data;
+    } catch (err) {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(SURVEY_DATA_KEY) || "null"); } catch { saved = null; }
+      if (!saved || !saved.options || !Array.isArray(saved.bins)) {
+        if (err instanceof window.OfflineError) {
+          err.userMessage = "You're offline, and this device doesn't have the bin list yet. Open this page once while online so it can be used offline.";
+        }
+        throw err;
+      }
+      showOfflineNotice(`Offline: using the bin list saved on this device ${new Date(saved.savedAt).toLocaleString()}. Records you submit will upload when the connection returns.`);
+      return saved;
+    }
+  }
+
+  function showOfflineNotice(message) {
+    if (!el.offlineNotice) return;
+    el.offlineNotice.textContent = message;
+    el.offlineNotice.hidden = !message;
   }
 
   /* BUILD THE FORM */
@@ -247,15 +279,6 @@
     });
   }
 
-  function blobToBase64(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(",")[1]);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(blob);
-    });
-  }
-
   function clearPhotos() {
     photos.forEach(p => URL.revokeObjectURL(p.url));
     photos = [];
@@ -287,6 +310,11 @@
     if (!r.driverName) return ["Enter the driver or employee name.", el.driver];
     if (!r.date) return ["Enter the pickup date.", el.date];
     if (!r.time) return ["Enter the pickup time.", el.time];
+    //FR11: same limits as the server (30 days back, one day ahead)
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const daysAhead = (Date.parse(r.date) - today) / 86400000;
+    if (daysAhead > 1 || daysAhead < -30) return ["The date must be within the last 30 days and no more than one day ahead.", el.date];
     if (!el.location.value) return ["Select the building or location.", el.location];
     if (!r.binId) return ["Select the bin.", el.bin];
     if (!r.serviceCompleted) return ["Answer \"Service completed?\".", el.serviceGroup];
@@ -319,32 +347,50 @@
 
     el.submit.disabled = true;
     el.submit.textContent = "Submitting…";
+    const clientRef = window.outbox.newId();
+    const blobs = photos.map(p => p.blob);
     try {
-      const photoData = await Promise.all(photos.map(async p => ({ data: await blobToBase64(p.blob) })));
-      const res = await window.api("/api/collections", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ record, photos: photoData })
-      });
-      const body = await res.json().catch(() => ({}));
+      //FR32: no connection -> keep it on this device; outbox.js uploads it when the connection returns
+      if (!navigator.onLine) return await saveOnDevice(clientRef, record, blobs);
+
+      let reply;
+      try {
+        reply = await window.outbox.send(record, blobs, clientRef);
+      } catch {
+        return await saveOnDevice(clientRef, record, blobs); //connection dropped or session needs refreshing
+      }
+      const { res, body } = reply;
+      //server down or session expired: keep it and retry later. Other errors mean the record needs fixing.
+      if (res.status >= 500 || res.status === 401) return await saveOnDevice(clientRef, record, blobs);
       if (!res.ok) throw new Error(body.error || `Server error (${res.status}).`);
 
       rememberDriver(record.driverName);
-      showSuccess(body.recordId, record);
+      showSuccess(record, { recordId: body.recordId });
     } catch (err) {
-      const offline = err instanceof TypeError || !navigator.onLine;
-      showError(offline
-        ? "Couldn't reach the server. Check your connection and submit again. Your answers are still filled in."
-        : err.message);
+      showError(err.message);
     } finally {
       el.submit.disabled = false;
       el.submit.textContent = "Submit Collection Record";
     }
   }
 
-  function showSuccess(recordId, record) {
+  async function saveOnDevice(clientRef, record, blobs) {
+    try {
+      await window.outbox.add({ id: clientRef, userId: window.currentUser.id, record, photos: blobs });
+    } catch (err) {
+      throw new Error(`Couldn't reach the server, and this browser couldn't save the record offline (${err.message}). Your answers are still filled in; submit again when you're connected.`);
+    }
+    rememberDriver(record.driverName);
+    showSuccess(record, { offline: true });
+  }
+
+  function showSuccess(record, { recordId, offline = false }) {
     const bin = findBin(record.binId);
-    el.successDetail.textContent = `Record ${recordId} saved for bin ${record.binId}${bin ? ` at ${bin.location}` : ""}.`;
+    const where = `bin ${record.binId}${bin ? ` at ${bin.location}` : ""}`;
+    el.successTitle.textContent = offline ? "Saved on this device" : "Collection record submitted";
+    el.successDetail.textContent = offline
+      ? `The record for ${where} is saved on this device and will upload automatically when the connection returns. Keep this browser signed in until it does.`
+      : `Record ${recordId} saved for ${where}.`;
     form.hidden = true;
     el.success.hidden = false;
     el.success.focus();
@@ -407,7 +453,7 @@
 
   function showConnection() {
     if (!el.status) return;
-    el.status.textContent = navigator.onLine ? "Online" : "Offline";
+    el.status.textContent = navigator.onLine ? "Online" : "Offline · saving on this device";
     el.status.className = `connection-status ${navigator.onLine ? "online" : "offline"}`;
   }
 

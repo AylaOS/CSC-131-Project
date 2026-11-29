@@ -5,6 +5,7 @@ require("dotenv").config({ quiet: true });
 const path = require("path");
 const store = require("../server/store");
 const readCsv = require("./csv");
+const { checkBinId } = require("../server/validate");
 
 const args = process.argv.slice(2);
 const DATA = path.join(__dirname, "..", "data");
@@ -23,6 +24,14 @@ async function main() {
     notes: r["Notes"] || null,
     active: true
   }));
+  //FR13: stop before saving anything if a bin ID isn't account-stream-number
+  for (const b of bins) {
+    try {
+      checkBinId(b.bin_id, b.account_number, b.waste_stream);
+    } catch (err) {
+      throw new Error(`bins.csv: ${b.bin_id}: ${err.message}`);
+    }
+  }
   await store.upsertBins(bins);
   console.log(`Bins: ${bins.length} loaded`);
 

@@ -1,6 +1,7 @@
 // Login and role checks for the API.
 
 const store = require("./store");
+const { ROLES } = require("./roles");
 
 class AuthError extends Error {
   constructor(status, message) {
@@ -21,13 +22,25 @@ function requireRole(...allowed) {
 
       const profile = await store.getProfile(user.id);
       if (!profile || !profile.active) {
-        throw new AuthError(403, "Your account isn't active. Ask a supervisor to set it up.");
+        throw new AuthError(403, "Your account isn't active. Ask an administrator to set it up.");
       }
+      const role = ROLES[profile.role];
+      if (!role) throw new AuthError(403, "Your account has an unknown role. Ask an administrator to fix it.");
       if (allowed.length && !allowed.includes(profile.role)) {
         throw new AuthError(403, "Your role doesn't have access to this.");
       }
 
-      req.user = { id: user.id, email: user.email, name: profile.full_name, role: profile.role };
+      req.user = {
+        id: user.id,
+        email: user.email,
+        name: profile.full_name,
+        role: profile.role,
+        roleLabel: role.label,
+        pages: role.pages,
+        canSubmit: role.canSubmit,
+        canViewRecords: role.canViewRecords,
+        canExport: role.canExport
+      };
       next();
     } catch (err) {
       next(err);
