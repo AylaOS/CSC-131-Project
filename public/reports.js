@@ -6,6 +6,7 @@
   const LOW_FILL = 50;
   const RESOLVED_KEY = "wasteCollectionResolvedRequests";
   let records = [], bins = [], view = [], binSummary = [], loaded = false;
+  let canExport = false; //FR3: only OoS Staff and Administrator export (server/roles.js)
   const QR_PAGE_SIZE = 12;
   let qrPage = 0;
   let qrOpen = false;
@@ -111,7 +112,10 @@
     }).sort((a,b)=>b.fullCount-a.fullCount||b.lowCount-a.lowCount||String(a.binId).localeCompare(String(b.binId)));
   }
   function toggleExports() {
-    ["export-records","export-bins","print-report","copy-summary"].forEach(id=>$(id).disabled = !loaded);
+    $("export-buttons").hidden = !canExport;
+    $("export-locked").hidden = canExport;
+    ["export-records","export-bins","print-report"].forEach(id=>$(id).disabled = !loaded || !canExport);
+    $("copy-summary").disabled = !loaded;
     $("email-summary").hidden = !loaded;
   }
   function render() {
@@ -295,12 +299,14 @@
   $("qr-search").addEventListener("input", () => { qrPage = 0; renderQr(); });
   buildFilters();
   $("refresh-reports").addEventListener("click",load);
+  window.authReady.then(user => { canExport = Boolean(user.canExport); toggleExports(); }).catch(() => {});
   $("export-records").addEventListener("click",()=>{
+    if (!canExport) return;
     const columns=[["Record ID","recordId"],["Driver","driverName"],["Date","date"],["Time","time"],["Location","location"],["Account","accountNumber"],["Bin ID","binId"],["Waste stream","wasteStream"],["Container","container"],["Fullness (%)","fullness"],["Service completed","serviceCompleted"],["Service issue","serviceIssue"],["Overflow","overflow"],["Contamination","contamination"],["Contamination types","contaminationTypes"],["Damaged","damaged"],["Maintenance issue","maintenanceIssue"],["Comments","comments"],["Photo URLs (may expire)","photos"]];
     download("waste-collection-records.csv",columns.map(c=>c[0]),view.map(r=>columns.map(c=>r[c[1]])));
   });
-  $("export-bins").addEventListener("click",()=>download("waste-bin-summary.csv",["Bin ID","Location","Waste stream","Records","Completed","Average fullness (%)","Low-fill pickups","Full or overflow","Recommendation"],binSummary.map(b=>[b.binId,b.location,b.stream,b.total,b.completed,b.average==null?"":b.average.toFixed(1),b.lowCount,b.fullCount,b.recommendation])));
-  $("print-report").addEventListener("click",()=>print("print-report"));
+  $("export-bins").addEventListener("click",()=>canExport && download("waste-bin-summary.csv",["Bin ID","Location","Waste stream","Records","Completed","Average fullness (%)","Low-fill pickups","Full or overflow","Recommendation"],binSummary.map(b=>[b.binId,b.location,b.stream,b.total,b.completed,b.average==null?"":b.average.toFixed(1),b.lowCount,b.fullCount,b.recommendation])));
+  $("print-report").addEventListener("click",()=>canExport && print("print-report"));
   $("print-qr").addEventListener("click",()=>print("print-qr"));
   window.addEventListener("afterprint",()=>document.body.classList.remove("print-report","print-qr"));
   $("copy-summary").addEventListener("click",async()=>{try {await navigator.clipboard.writeText($("summary-text").textContent);$("copy-summary").textContent="Copied!";setTimeout(()=>$("copy-summary").textContent="Copy summary",1500);} catch {alert("Copy failed. Select the summary text and copy it manually.");}});

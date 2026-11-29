@@ -2,8 +2,14 @@
 
 import { supabase } from './supabaseClient.js';
 
-const TITLES = { driver: "Driver Sign In", supervisor: "Supervisor Sign In" };
-const TAB_NAMES = { driver: "Driver", supervisor: "Supervisor" };
+//FR3: one tab per role (the roles themselves are defined in server/roles.js)
+const TITLES = {
+    driver: "Driver Sign In",
+    supervisor: "Supervisor Sign In",
+    oos_staff: "OoS Staff Sign In",
+    admin: "Administrator Sign In"
+};
+const TAB_NAMES = { driver: "Driver", supervisor: "Supervisor", oos_staff: "OoS Staff", admin: "Admin" };
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -12,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const loginTitle = document.getElementById("loginTitle");
     const tabs = document.querySelectorAll(".role-tab");
 
-    //which tab is selected: "driver" or "supervisor"
+    //which tab is selected: "driver", "supervisor", "oos_staff" or "admin"
     let selectedRole = "driver";
 
     function selectRole(role) {
@@ -29,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
     tabs.forEach(tab => tab.addEventListener("click", () => selectRole(tab.dataset.role)));
 
     const requested = new URLSearchParams(window.location.search).get("as");
-    if (requested === "supervisor") selectRole("supervisor");
+    if (TITLES[requested]) selectRole(requested);
 
     loginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -69,7 +75,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const actualRole = body.user.role;
             if (actualRole !== selectedRole) {
                 await supabase.auth.signOut();
-                loginMessage.textContent = `This is a ${actualRole} account. Use the ${TAB_NAMES[actualRole]} tab to sign in.`;
+                const tabName = TAB_NAMES[actualRole] || actualRole;
+                loginMessage.textContent = `This is a${/^[AEIOU]/.test(tabName) ? "n" : ""} ${tabName} account. Use the ${tabName} tab to sign in.`;
                 return;
             }
 

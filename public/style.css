@@ -160,6 +160,47 @@ h1 {
   background: var(--warning-bg);
 }
 
+/* ---------- Offline outbox (FR32) ---------- */
+
+.outbox-panel {
+  margin: 0 0 20px;
+  padding: 20px;
+  border-left: 4px solid var(--warning);
+}
+
+.outbox-panel h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.outbox-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outbox-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.outbox-list li small {
+  flex: 1;
+  color: var(--muted, #5f6b66);
+}
+
+.outbox-list li.failed small {
+  color: var(--critical);
+}
+
+.outbox-list .secondary-button {
+  padding: 6px 12px;
+}
+
 /* ---------- Home ---------- */
 
 .home-content {

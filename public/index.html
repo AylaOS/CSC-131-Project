@@ -44,7 +44,10 @@
         Supervisors and Office of Sustainability staff use the records to right-size pickups and fix problems early.
       </p>
 
-      <a class="primary-button" href="survey.html">Submit Collection Record</a>
+      <a class="primary-button" data-page-link="survey" href="survey.html">Submit Collection Record</a>
+
+      <!-- FR32: records saved on this device that haven't uploaded yet (filled in by outbox.js) -->
+      <section id="outbox-panel" class="panel outbox-panel" aria-live="polite" hidden></section>
     </section>
 
     <section class="quick-links" aria-labelledby="quick-links-title">
@@ -66,9 +69,9 @@
       </a>
 
        <a class="quick-link" data-page-link="map" href="collections%20map.html">
-+        <span>Collection Map</span>
-+        <small>Last pickup and issues at each campus location</small>
-+      </a>
+        <span>Collection Map</span>
+        <small>Last pickup and issues at each campus location</small>
+      </a>
 
     </section>
   </main>
@@ -80,5 +83,6 @@
   <script src="data.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="app.js"></script>
+  <script src="outbox.js"></script>
 </body>
 </html>
