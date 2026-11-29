@@ -184,6 +184,23 @@ Object.assign(pos, PINS);
 Object.entries(geoCache).forEach(([n, p]) => { if (p && (!(n in PINS) || BY_NAME.has(n))) pos[n] = p; });
 Object.assign(pos, load("campusPins"));
 
+// ---------- overflow alerts (same /api/alerts feed alerts.js uses) ----------
+let alertsBy = {};   // location name -> alerts for that location
+async function loadAlerts() {
+  try {
+    const res = await window.api("/api/alerts", { cache: "no-store", authRedirect: false });
+    if (!res.ok) return;
+    const list = (await res.json()).alerts || [];
+    alertsBy = {};
+    list.forEach(a => {
+      const name = ACCT[String(a.binId || "").split("-")[0].trim()]
+        || (LOCATIONS.find(([n]) => n === String(a.location || "").trim().toUpperCase()) || [])[0];
+      if (name) (alertsBy[name] ||= []).push(a);
+    });
+  } catch { /* offline: keep what we have */ }
+}
+const alertsOf = r => alertsBy[r.name] || [];
+
 // ---------- data ----------
 // A pickup has an issue if service was Partial/No, or the driver reported overflow, contamination or a damaged bin.
 const isIssue = r => (r.serviceCompleted && r.serviceCompleted !== "Yes") || r.overflow || r.contamination || r.damaged;
@@ -227,12 +244,18 @@ function fmt(r) {
 }
 const issueText = r => r.latest ? `${r.issues} of ${r.count} pickup${r.count === 1 ? "" : "s"} had issues` : "";
 
+function alertHtml(r) {
+  const al = alertsOf(r);
+  if (!al.length) return "";
+  return `<div style="margin-top:6px;padding:6px 8px;border-left:4px solid #c0392b;background:#fdf3f2;color:#c0392b;font-weight:600">&#9888; Overflow alert` +
+    al.map(a => `<div style="font-weight:400;color:#14231b">${esc(a.binId)} · ${esc(a.wasteStream)}<br>${esc(a.overflowCount)} overflows · last ${esc(a.lastOverflow)}</div>`).join("") + `</div>`;
+}
 function popup(r) {
   const head = `<strong style="color:#043927">${esc(pretty(r.name))}</strong>`;
-  if (!r.latest) return `<div style="font-family:system-ui,sans-serif">${head}<br>No pickups found yet.</div>`;
+  if (!r.latest) return `<div style="font-family:system-ui,sans-serif">${head}<br>No pickups found yet.${alertHtml(r)}</div>`;
   return `<div style="font-family:system-ui,sans-serif">${head}<br>Last pickup:<br><strong>${esc(fmt(r.latest))}</strong>` +
     (r.latest.driverName ? `<br><span style="color:#5f6e66">${esc(r.latest.driverName)}</span>` : "") +
-    `<br><span style="color:${r.issues ? "#8f6a00" : "#14231b"};font-weight:600">Pickups with issues: ${r.issues}</span> <span style="color:#5f6e66">(of ${r.count})</span></div>`;
+    `<br><span style="color:${r.issues ? "#8f6a00" : "#14231b"};font-weight:600">Pickups with issues: ${r.issues}</span> <span style="color:#5f6e66">(of ${r.count})</span>${alertHtml(r)}</div>`;
 }
 
 // ---------- list ----------
@@ -243,9 +266,11 @@ function renderList() {
   if (mode === "name") order.sort((a, b) => pretty(results[a].name).localeCompare(pretty(results[b].name)));
   if (mode === "issues") order.sort((a, b) => results[b].issues - results[a].issues || t(b) - t(a));
   if (mode === "recent") order.sort((a, b) => t(b) - t(a));
+  if (mode === "alerts") order.sort((a, b) => alertsOf(results[b]).length - alertsOf(results[a]).length || results[b].issues - results[a].issues || t(b) - t(a));
   $("list").innerHTML = order.map(i => {
-    const r = results[i];
-    return `<button class="loc ${r.latest ? "" : "none"} ${selected === i ? "on" : ""}" data-i="${i}"><b>${esc(pretty(r.name))}</b>` +
+    const r = results[i], al = alertsOf(r);
+    return `<button class="loc ${r.latest ? "" : "none"} ${al.length ? "alert" : ""} ${selected === i ? "on" : ""}" data-i="${i}"><b>${esc(pretty(r.name))}</b>` +
+      (al.length ? `<span class="alr">&#9888; Overflow alert · ${al.length} bin${al.length === 1 ? "" : "s"} (${al.reduce((s, a) => s + (+a.overflowCount || 0), 0)} overflows)</span>` : "") +
       (r.latest ? `<span>${esc(fmt(r.latest))}</span><span class="iss ${r.issues ? "has" : ""}">Pickups with issues: ${r.issues} <small>(of ${r.count})</small></span>` : `<span>No pickups found</span>`) +
       (markers[i] ? "" : `<span>Not on map yet · click to place</span>`) + `</button>`;
   }).join("") || "No matching locations.";
@@ -253,8 +278,12 @@ function renderList() {
   $("placed").textContent = `· ${markers.filter(Boolean).length} of ${LOCATIONS.length} on map`;
 }
 
-const icon = r => ({ path: google.maps.SymbolPath.CIRCLE, scale: 10, fillOpacity: 1, strokeWeight: 3.5,
-  fillColor: !r.latest ? "#8a9a90" : r.issues ? "#c9a227" : "#043927", strokeColor: r.issues ? "#043927" : "#c4b581" });
+const icon = r => {
+  const al = alertsOf(r).length > 0;
+  return { path: google.maps.SymbolPath.CIRCLE, scale: al ? 12 : 10, fillOpacity: 1, strokeWeight: 3.5,
+    fillColor: !r.latest ? "#8a9a90" : r.issues ? "#c9a227" : "#043927",
+    strokeColor: al ? "#c0392b" : r.issues ? "#043927" : "#c4b581" };
+};
 
 function select(i) {
   selected = i;
@@ -364,6 +393,7 @@ async function lookup() {
 async function refresh() {
   try {
     results = await compute();
+    await loadAlerts();
     $("err").style.display = "none";
     markers.forEach((m, i) => m && m.setIcon(icon(results[i])));
     if (selected !== null && markers[selected]) info.setContent(popup(results[selected]));
