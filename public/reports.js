@@ -130,15 +130,29 @@
     $("export-count").textContent = !loaded ? "Data unavailable." : invalid ? "Start date must be before or equal to end date." : `${n} matching records.`;
     kpis("report-kpis",[["Completed pickups",count(done),`${count(n)} total records`],["Average fullness",unavailable?"—":fullness(avg(values)),"Recorded readings"],["Potentially unnecessary",count(lows),"Completed, below 50%"],["Service issues",count(issues),"Records with one or more issues"]]);
     const dates = unique(view.map(r=>r.date));
-    const lines = ["SACRAMENTO STATE — WASTE COLLECTION REPORT",`Date filter: ${f.from||"Any"} to ${f.to||"Any"}`,`Observed dates: ${dates[0]||"—"} to ${dates.at(-1)||"—"}`,`Location: ${f.location||"All"} | Waste stream: ${f.wasteStream||"All"} | Driver: ${f.driverName||"All"}`,"",`Collection records: ${n}`,`Completed pickups: ${done}`,`Incomplete/partial services: ${n-done}`,`Average fullness: ${fullness(avg(values))}`,`Completed pickups below 50%: ${lows}`,`Overflow reports: ${over}`,`Contamination reports: ${contam} (${percent(contam,n)})`,`Damaged bin reports: ${view.filter(r=>r.damaged).length}`,`Records with issues: ${issues}`,"", "Recommendations are screening indicators, not confirmed schedule changes."];
+    const lines = ["SACRAMENTO STATE — WASTE COLLECTION REPORT",`Date filter: ${f.from||"Any"} to ${f.to||"Any"}`,`Observed dates: ${dates[0]||"—"} to ${dates.at(-1)||"—"}`,`Location: ${f.location||"All"} | Waste stream: ${f.wasteStream||"All"} | Driver: ${f.driverName||"All"}`,"",`Collection records: ${n}`,`Completed pickups: ${done}`,`Incomplete/partial services: ${n-done}`,`Average fullness: ${fullness(avg(values))}`,`Completed pickups below 50%: ${lows}`,`Est. CO2e from those pickups: ${carbonKg(lows).toFixed(1)} kg (illustrative)`,`Overflow reports: ${over}`,`Contamination reports: ${contam} (${percent(contam,n)})`,`Damaged bin reports: ${view.filter(r=>r.damaged).length}`,`Records with issues: ${issues}`,"", "Recommendations are screening indicators, not confirmed schedule changes."];
     const summary = unavailable ? (invalid?"Invalid date range.":"Collection data unavailable. Refresh after checking the database.") : lines.join("\n");
     $("summary-text").textContent=summary;
     $("email-summary").href="mailto:?subject="+encodeURIComponent("Waste collection report")+"&body="+encodeURIComponent(summary);
     toggleExports(); if(invalid) ["export-records","export-bins","print-report","copy-summary"].forEach(id=>$(id).disabled=true);
     $("email-summary").hidden=unavailable;
     renderSavings(unavailable);
+    renderCarbon(unavailable);
     table("recommendations",["Bin ID","Location","Waste stream","Records","Avg. fullness","Low-fill pickups","Full / overflow","Recommendation"],binSummary.map(b=>[b.binId,b.location,b.stream,b.total,fullness(b.average),b.lowCount,b.fullCount,b.recommendation]),"No matching bin records.");
     renderRequests();
+  }
+  // Carbon: low-fill pickups x diesel gal per pickup x kg CO2e per gal. 0.393 kg CO2 per mile = typical passenger car.
+  const KG_PER_CAR_MILE = 0.393;
+  const numVal = id => Math.max(0, Number($(id).value) || 0);
+  const carbonKg = n => n * numVal("a-fuel") * numVal("a-co2");
+  function renderCarbon(unavailable) {
+    const n = view.filter(low).length, kg = carbonKg(n);
+    kpis("carbon",[
+      ["Low-fill pickups",unavailable?"—":n,"Completed, below 50% full"],
+      ["Estimated CO₂e",unavailable?"—":kg.toFixed(1)+" kg","Emitted by these pickups; avoided if eliminated"],
+      ["In metric tons",unavailable?"—":(kg/1000).toFixed(3)+" t CO₂e","Illustrative estimate"],
+      ["Equivalent car travel",unavailable?"—":Math.round(kg/KG_PER_CAR_MILE).toLocaleString("en-US")+" mi","Average passenger car, for scale"]
+    ]);
   }
   function renderSavings(unavailable) {
     const n = view.filter(low).length;
@@ -310,8 +324,9 @@
   $("print-qr").addEventListener("click",()=>print("print-qr"));
   window.addEventListener("afterprint",()=>document.body.classList.remove("print-report","print-qr"));
   $("copy-summary").addEventListener("click",async()=>{try {await navigator.clipboard.writeText($("summary-text").textContent);$("copy-summary").textContent="Copied!";setTimeout(()=>$("copy-summary").textContent="Copy summary",1500);} catch {alert("Copy failed. Select the summary text and copy it manually.");}});
-  ["a-cost","a-minutes","a-fuel"].forEach(id=>$(id).addEventListener("input",render));
+  ["a-cost","a-minutes","a-fuel","a-co2"].forEach(id=>$(id).addEventListener("input",render));
   $("show-resolved").addEventListener("change",renderRequests);
   $("qr-location").addEventListener("change", () => { qrPage = 0; renderQr(); });
   load();
 })();
+
