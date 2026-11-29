@@ -42,6 +42,15 @@ main{max-width:1240px;margin:0 auto;padding:24px 20px 48px;display:grid;grid-tem
 #map{height:680px;border:1px solid var(--line);border-bottom:4px solid var(--gold);border-radius:8px;background:#f4f5f0}
 #err{display:none;padding:14px 16px;border:1px solid #c0392b;border-radius:8px;margin-bottom:16px}
 .hint{font-size:13px;color:var(--mute);margin-top:8px}
+#alerts-panel{grid-column:1/-1;border:1px solid var(--line);border-left:6px solid #c0392b;border-radius:8px;padding:14px 18px;background:#fff}
+#alerts-panel[hidden]{display:none}
+#alerts-panel h2{font-size:16px;margin:0 0 4px;color:#c0392b}
+#alerts-panel .panel-sub{margin:0;font-size:13px;color:var(--mute)}
+.alert-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.alert-list li{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:8px 12px;border:1px solid var(--line);border-left:4px solid #c0392b;border-radius:6px;background:#fdf3f2;font-size:14px}
+.alert-list small{margin-left:auto;color:#c0392b;font-weight:600}
+.loc.alert{border-left-color:#c0392b}
+.loc .alr{color:#c0392b;font-weight:600}
 @media (max-width:900px){main{grid-template-columns:1fr}#map{height:440px}}
 </style>
 </head>
@@ -54,17 +63,20 @@ main{max-width:1240px;margin:0 auto;padding:24px 20px 48px;display:grid;grid-tem
       <button id="refresh">Refresh now</button>
     </div>
   </header>
+  <!-- FR27: bins that keep overflowing (filled in by alerts.js) -->
+  <section id="alerts-panel" class="panel alerts-panel" role="alert" hidden></section>
   <aside class="card" aria-live="polite">
     <h2>Locations <span class="sub" id="placed"></span></h2>
     <div class="legend">
       <span><i style="background:#043927"></i>No issues</span>
       <span><i style="background:#c9a227;border-color:#043927"></i>Has issues</span>
       <span><i style="background:#8a9a90"></i>No pickups found</span>
+      <span><i style="background:#fff;border-color:#c0392b"></i>Overflow alert</span>
     </div>
     <div class="tools">
       <input id="q" type="search" placeholder="Search locations" aria-label="Search locations">
       <select id="sort" aria-label="Sort locations">
-        <option value="name">A–Z</option><option value="issues">Most issues</option><option value="recent">Most recent</option>
+        <option value="name">A–Z</option><option value="issues">Most issues</option><option value="recent">Most recent</option><option value="alerts">Overflow alerts</option>
       </select>
     </div>
     <div id="list">Loading…</div>
@@ -85,5 +97,6 @@ main{max-width:1240px;margin:0 auto;padding:24px 20px 48px;display:grid;grid-tem
 
 <script src="app.js"></script>
 <script src="collections-map.js"></script>
+<script src="alerts.js"></script>
 </body>
 </html>
