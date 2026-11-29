@@ -104,6 +104,37 @@ app.get("/api/collections", canViewRecords, wrap(async (req, res) => {
   res.json({ records: rows.map(r => collectionForClient(r, urls)) });
 }));
 
+/* FR27: alert managers (Supervisor, OoS Staff, Administrator) about bins that keep overflowing:
+   OVERFLOW_ALERT_COUNT or more overflow reports within the last OVERFLOW_ALERT_DAYS days. */
+const OVERFLOW_ALERT_DAYS = 14;
+const OVERFLOW_ALERT_COUNT = 3;
+
+app.get("/api/alerts", canViewRecords, wrap(async (req, res) => {
+  const since = new Date(Date.now() - OVERFLOW_ALERT_DAYS * 86400000).toISOString().slice(0, 10);
+  const [rows, bins] = await Promise.all([store.listCollections({ from: since }), store.listBins()]);
+  const active = new Map(bins.map(b => [b.bin_id, b]));
+
+  const byBin = new Map();
+  for (const r of rows) {
+    if (!r.overflow || !active.has(r.bin_id)) continue; //deactivated bins don't need an alert
+    const when = `${String(r.collected_date).slice(0, 10)} ${r.collected_time}`;
+    const entry = byBin.get(r.bin_id) || { count: 0, last: "" };
+    entry.count++;
+    if (when > entry.last) entry.last = when;
+    byBin.set(r.bin_id, entry);
+  }
+
+  const alerts = [...byBin]
+    .filter(([, e]) => e.count >= OVERFLOW_ALERT_COUNT)
+    .map(([binId, e]) => {
+      const bin = active.get(binId);
+      return { binId, location: bin.location, wasteStream: bin.waste_stream, overflowCount: e.count, lastOverflow: e.last };
+    })
+    .sort((a, b) => b.overflowCount - a.overflowCount || b.lastOverflow.localeCompare(a.lastOverflow));
+
+  res.json({ alerts, days: OVERFLOW_ALERT_DAYS, threshold: OVERFLOW_ALERT_COUNT });
+}));
+
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 
 //Updated the host redirection page to CSC-131-Project/public/loginAndSignIn

@@ -4,7 +4,7 @@ copy is only used offline. /api requests are never cached here: survey.js keeps 
 copy of the bin list, and outbox.js holds records until they upload.
 Change CACHE when the list below changes so old copies are cleared. */
 
-const CACHE = "waste-collection-v1";
+const CACHE = "waste-collection-v2";
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
 const PRECACHE = [
   "/index.html",
@@ -13,6 +13,7 @@ const PRECACHE = [
   "/app.js",
   "/survey.js",
   "/outbox.js",
+  "/alerts.js",
   "/data.js",
   SUPABASE_JS
 ];

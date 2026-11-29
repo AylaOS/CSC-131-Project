@@ -92,6 +92,15 @@ alter table profiles drop constraint if exists profiles_role_check;
 alter table profiles add constraint profiles_role_check
   check (role in ('driver', 'supervisor', 'oos_staff', 'admin'));
 
+-- FR13: bin IDs are account-stream-number, e.g. 201003-T1: the bin's account number,
+-- T/R/O for Trash/Recycling/Organics, then the bin's number at that account.
+alter table bins drop constraint if exists bin_id_format;
+alter table bins add constraint bin_id_format check (
+  bin_id ~ '^[0-9]+-[TRO][0-9]+$'
+  and split_part(bin_id, '-', 1) = account_number
+  and left(split_part(bin_id, '-', 2), 1) = left(waste_stream, 1)
+);
+
 -- FR32: records entered offline carry an ID made in the browser. The server uses it
 -- so a record that is sent twice (lost reply, retry) is only saved once.
 alter table collections add column if not exists client_ref uuid unique;

@@ -36,6 +36,9 @@
   </nav>
 
   <main class="home-content">
+    <!-- FR27: bins that keep overflowing, for managers (filled in by alerts.js) -->
+    <section id="alerts-panel" class="panel alerts-panel" role="alert" hidden></section>
+
     <section class="welcome-section">
       <p class="eyebrow">Collection Portal</p>
       <h2>Welcome, <span data-user-name></span></h2>
@@ -84,5 +87,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="app.js"></script>
   <script src="outbox.js"></script>
+  <script src="alerts.js"></script>
 </body>
 </html>

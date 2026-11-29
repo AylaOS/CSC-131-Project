@@ -162,7 +162,7 @@ h1 {
 
 /* ---------- Offline outbox (FR32) ---------- */
 
-.outbox-panel {
+.panel.outbox-panel {
   margin: 0 0 20px;
   padding: 20px;
   border-left: 4px solid var(--warning);
@@ -199,6 +199,41 @@ h1 {
 
 .outbox-list .secondary-button {
   padding: 6px 12px;
+}
+
+/* ---------- Overflow alerts (FR27) ---------- */
+
+.panel.alerts-panel {
+  grid-column: 1 / -1;
+  margin: 0 0 20px;
+  padding: 20px;
+  border-left: 4px solid var(--critical);
+  background: var(--critical-bg);
+}
+
+.alerts-panel h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.alert-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.alert-list small {
+  margin-left: auto;
+  color: var(--muted);
 }
 
 /* ---------- Home ---------- */

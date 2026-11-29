@@ -310,6 +310,11 @@
     if (!r.driverName) return ["Enter the driver or employee name.", el.driver];
     if (!r.date) return ["Enter the pickup date.", el.date];
     if (!r.time) return ["Enter the pickup time.", el.time];
+    //FR11: same limits as the server (30 days back, one day ahead)
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const daysAhead = (Date.parse(r.date) - today) / 86400000;
+    if (daysAhead > 1 || daysAhead < -30) return ["The date must be within the last 30 days and no more than one day ahead.", el.date];
     if (!el.location.value) return ["Select the building or location.", el.location];
     if (!r.binId) return ["Select the bin.", el.bin];
     if (!r.serviceCompleted) return ["Answer \"Service completed?\".", el.serviceGroup];
