@@ -8,7 +8,7 @@ const express = require("express");
 const helmet = require("helmet");
 
 const store = require("./store");
-const { buildCollectionRow, ValidationError, OPTIONS } = require("./validate");
+const { buildCollectionRow, checkBinId, binFields, nextBinId, ValidationError, OPTIONS } = require("./validate");
 const { requireRole, AuthError } = require("./auth");
 const { rolesWith } = require("./roles");
 
@@ -43,6 +43,7 @@ app.use(express.json({ limit: "8mb" })); //room for 3 photos
 const anyUser = requireRole();
 const canSubmit = requireRole(...rolesWith("canSubmit"));
 const canViewRecords = requireRole(...rolesWith("canViewRecords"));
+const canManageBins = requireRole(...rolesWith("canManageBins")); //FR26: Administrator only
 
 //FR32: each record gets a random ID in the browser, so a record sent twice is only saved once
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -76,7 +77,11 @@ app.post("/api/collections", canSubmit, wrap(async (req, res) => {
   }
 
   const bin = record && (await store.getBin(String(record.binId || "")));
-  if (!bin) throw new ValidationError("Unknown bin ID.");
+  if (!bin) {
+    //FR26: say so when the bin was deactivated or moved, e.g. an old QR label
+    const old = record && (await store.findBin(String(record.binId || "")));
+    throw new ValidationError(old ? `Bin ${old.bin_id} is no longer in service. ${old.notes || ""} Pick the bin that's there now.`.replace(/\s+/g, " ") : "Unknown bin ID.");
+  }
 
   const row = buildCollectionRow(record, bin);
   row.submitted_by = req.user.id;
@@ -102,6 +107,78 @@ app.get("/api/collections", canViewRecords, wrap(async (req, res) => {
   const rows = await store.listCollections();
   const urls = await store.photoUrls(rows.flatMap(r => r.photo_paths || []));
   res.json({ records: rows.map(r => collectionForClient(r, urls)) });
+}));
+
+/* FR26: BIN MANAGEMENT (Administrator only)
+   Collections copy a bin's account, location, stream and size when they're saved, so nothing
+   here changes past records. Bins are never deleted, only deactivated, because past records
+   point to their bin ID. A bin's ID, account and stream can't be edited: they make up the ID
+   (FR13). Moving a bin to another account gives it a new ID and deactivates the old one. */
+
+app.get("/api/admin/bins", canManageBins, wrap(async (req, res) => {
+  const bins = await store.listAllBins();
+  res.json({ bins: bins.map(adminBinForClient) });
+}));
+
+//add a bin; leave binId blank to get the next free number for that account and stream
+app.post("/api/admin/bins", canManageBins, wrap(async (req, res) => {
+  const input = (req.body && req.body.bin) || {};
+  for (const key of ["accountNumber", "location", "wasteStream", "container"]) {
+    if (!(key in input)) throw new ValidationError(`"${key}" is required.`);
+  }
+  const row = { ...binFields({ pickupsPerWeek: "", serviceDays: "", notes: "", ...input, active: true }) };
+  const existing = (await store.listAllBins()).map(b => b.bin_id);
+  row.bin_id = String(input.binId || "").trim().toUpperCase() || nextBinId(row.account_number, row.waste_stream, existing);
+  checkBinId(row.bin_id, row.account_number, row.waste_stream);
+
+  if (!(await store.insertBin(row))) return res.status(409).json({ error: `Bin ${row.bin_id} already exists.` });
+  res.status(201).json({ bin: adminBinForClient(await store.findBin(row.bin_id)) });
+}));
+
+//edit a bin's details, or deactivate / reactivate it with { active: false | true }
+app.put("/api/admin/bins/:binId", canManageBins, wrap(async (req, res) => {
+  const input = (req.body && req.body.bin) || {};
+  for (const key of ["binId", "accountNumber", "wasteStream"]) {
+    if (key in input) throw new ValidationError(`A bin's ${key === "binId" ? "ID" : key === "accountNumber" ? "account" : "waste stream"} can't be changed. Add a new bin instead${key === "accountNumber" ? ", or use Move" : ""}.`);
+  }
+  const fields = binFields(input);
+  if (!Object.keys(fields).length) throw new ValidationError("Nothing to change.");
+  const bin = await store.findBin(req.params.binId);
+  if (!bin) return res.status(404).json({ error: "Bin not found." });
+  res.json({ bin: adminBinForClient(await store.updateBin(bin.bin_id, fields)) });
+}));
+
+//move a bin to another account/building: new bin ID, old bin deactivated, past records untouched
+app.post("/api/admin/bins/:binId/move", canManageBins, wrap(async (req, res) => {
+  const old = await store.findBin(req.params.binId);
+  if (!old) return res.status(404).json({ error: "Bin not found." });
+  if (!old.active) throw new ValidationError("This bin is already inactive. Reactivate it first, or add a new bin.");
+  const target = binFields({ accountNumber: (req.body || {}).accountNumber, location: (req.body || {}).location });
+  if (target.account_number === old.account_number) {
+    throw new ValidationError("That's the same account. To rename the building, use Edit instead.");
+  }
+
+  const existing = (await store.listAllBins()).map(b => b.bin_id);
+  const today = new Date().toISOString().slice(0, 10);
+  const row = {
+    bin_id: nextBinId(target.account_number, old.waste_stream, existing),
+    account_number: target.account_number,
+    location: target.location,
+    waste_stream: old.waste_stream,
+    container_size: old.container_size,
+    pickups_per_week: old.pickups_per_week,
+    service_days: old.service_days,
+    notes: [`Moved from ${old.bin_id} on ${today}.`, old.notes].filter(Boolean).join(" "),
+    active: true
+  };
+  checkBinId(row.bin_id, row.account_number, row.waste_stream);
+  if (!(await store.insertBin(row))) return res.status(409).json({ error: `Bin ${row.bin_id} already exists. Try again.` });
+
+  const moved = await store.updateBin(old.bin_id, {
+    active: false,
+    notes: [`Moved to ${row.bin_id} on ${today}.`, old.notes].filter(Boolean).join(" ")
+  });
+  res.json({ oldBin: adminBinForClient(moved), newBin: adminBinForClient(await store.findBin(row.bin_id)) });
 }));
 
 /* FR27: alert managers (Supervisor, OoS Staff, Administrator) about bins that keep overflowing:
@@ -171,6 +248,10 @@ function binForClient(b) {
     pickupsPerWeek: b.pickups_per_week == null ? "" : String(b.pickups_per_week),
     serviceDays: b.service_days || ""
   };
+}
+
+function adminBinForClient(b) {
+  return { ...binForClient(b), notes: b.notes || "", active: Boolean(b.active) };
 }
 
 function collectionForClient(r, urls) {

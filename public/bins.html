@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#043927">
+  <title>Bin Management · Waste Collection</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<!-- FR26: administrators add, edit, deactivate and move bins without changing past records -->
+<body data-page="bins">
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">Administrator</p>
+      <h1>Bin Management</h1>
+    </div>
+
+    <div class="role-indicator user-box">
+      <span class="user-name" data-user-name></span>
+      <span class="user-role" data-role-label></span>
+      <button type="button" class="secondary-button logout-button" data-logout>Log out</button>
+    </div>
+  </header>
+
+  <nav class="main-nav" aria-label="Main navigation">
+    <a data-page-link="index" href="index.html">Home</a>
+    <a data-page-link="survey" href="survey.html">Collection Survey</a>
+    <a data-page-link="dashboard" href="collections-dashboard.html">Dashboard</a>
+    <a data-page-link="reports" href="reports.html">Reports</a>
+    <a data-page-link="map" href="collections%20map.html">Map</a>
+    <a data-page-link="bins" class="active" aria-current="page" href="bins.html">Bins</a>
+  </nav>
+
+  <main class="page-container">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Bin registry</h2>
+          <p class="panel-sub">Changes here never change past collection records. Bins are deactivated, not deleted, so their history stays.</p>
+        </div>
+        <button type="button" class="primary-button" id="add-bin">Add a bin</button>
+      </div>
+      <p id="bins-status" class="muted" role="status">Loading bins…</p>
+    </section>
+
+    <div id="bins-message" class="notice" role="status" hidden></div>
+
+    <!-- Add, edit and move all use this form -->
+    <section class="panel bin-editor" id="bin-editor" hidden aria-labelledby="editor-title">
+      <h2 id="editor-title">Add a bin</h2>
+      <p class="panel-sub" id="editor-help"></p>
+
+      <form id="bin-form" novalidate>
+        <div class="bin-form-grid">
+          <div class="filter-field" data-for="add move">
+            <label for="f-account" id="f-account-label">Account number</label>
+            <input id="f-account" list="account-list" inputmode="numeric" autocomplete="off">
+            <datalist id="account-list"></datalist>
+          </div>
+          <div class="filter-field" data-for="add edit move">
+            <label for="f-location" id="f-location-label">Building or location</label>
+            <input id="f-location" list="location-list" autocomplete="off">
+            <datalist id="location-list"></datalist>
+          </div>
+          <div class="filter-field" data-for="add">
+            <label for="f-stream">Waste stream</label>
+            <select id="f-stream">
+              <option value="Trash">Trash</option>
+              <option value="Recycling">Recycling</option>
+              <option value="Organics">Organics</option>
+            </select>
+          </div>
+          <div class="filter-field" data-for="add edit">
+            <label for="f-container">Container size</label>
+            <input id="f-container" list="container-list" autocomplete="off" placeholder="e.g. 64GAL or 4YD">
+            <datalist id="container-list"></datalist>
+          </div>
+          <div class="filter-field" data-for="add edit">
+            <label for="f-pickups">Pickups per week</label>
+            <input id="f-pickups" type="number" min="0" max="14" step="1" placeholder="Blank = no schedule">
+          </div>
+          <div class="filter-field" data-for="add edit">
+            <label for="f-days">Service days</label>
+            <input id="f-days" placeholder="e.g. MON/WED/FRI" autocomplete="off">
+          </div>
+          <div class="filter-field bin-form-wide" data-for="add edit">
+            <label for="f-notes">Notes (optional)</label>
+            <input id="f-notes" autocomplete="off">
+          </div>
+        </div>
+
+        <p class="bin-id-preview" id="bin-id-preview" aria-live="polite"></p>
+        <p id="editor-error" class="form-error" role="alert" hidden></p>
+
+        <div class="button-row">
+          <button type="submit" class="primary-button" id="editor-save">Add bin</button>
+          <button type="button" class="secondary-button" id="editor-cancel">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="filter-bar" aria-label="Filters">
+      <div class="filter-field">
+        <label for="q">Search</label>
+        <input id="q" type="search" placeholder="Bin ID, account or building">
+      </div>
+      <div class="filter-field">
+        <label for="filter-location">Building</label>
+        <select id="filter-location"><option value="">All buildings</option></select>
+      </div>
+      <div class="filter-field">
+        <label for="filter-stream">Waste stream</label>
+        <select id="filter-stream">
+          <option value="">All streams</option>
+          <option>Trash</option><option>Recycling</option><option>Organics</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="filter-status">Status</label>
+        <select id="filter-status">
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="">All</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="panel">
+      <p class="panel-sub" id="bins-count"></p>
+      <div class="table-wrap">
+        <table class="data-table bins-table">
+          <thead>
+            <tr>
+              <th scope="col">Bin ID</th>
+              <th scope="col">Building</th>
+              <th scope="col">Stream</th>
+              <th scope="col">Container</th>
+              <th scope="col">Schedule</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="bins-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Signed in as <span data-user-name></span> (<span data-role-label></span>)</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="app.js"></script>
+  <script src="bins.js"></script>
+</body>
+</html>

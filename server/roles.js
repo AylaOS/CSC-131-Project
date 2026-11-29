@@ -7,28 +7,32 @@ const ROLES = {
     pages: ["index", "survey"],
     canSubmit: true,
     canViewRecords: false,
-    canExport: false
+    canExport: false,
+    canManageBins: false
   },
   supervisor: {
     label: "Supervisor",
     pages: ["index", "survey", "dashboard", "reports", "map"],
     canSubmit: true,
     canViewRecords: true,
-    canExport: false //reports are view-only for supervisors
+    canExport: false, //reports are view-only for supervisors
+    canManageBins: false
   },
   oos_staff: {
     label: "OoS Staff",
     pages: ["index", "dashboard", "reports", "map"],
     canSubmit: false,
     canViewRecords: true,
-    canExport: true
+    canExport: true,
+    canManageBins: false
   },
   admin: {
     label: "Administrator",
-    pages: ["index", "survey", "dashboard", "reports", "map"],
+    pages: ["index", "survey", "dashboard", "reports", "map", "bins"],
     canSubmit: true,
     canViewRecords: true,
-    canExport: true
+    canExport: true,
+    canManageBins: true //FR26: only administrators add, edit, deactivate and move bins
   }
 };
 
