@@ -11,21 +11,21 @@ const ROLES = {
   },
   supervisor: {
     label: "Supervisor",
-    pages: ["index", "survey", "dashboard", "reports", "history", "map"],
+    pages: ["index", "survey", "dashboard", "reports", "map"],
     canSubmit: true,
     canViewRecords: true,
     canExport: false //reports are view-only for supervisors
   },
   oos_staff: {
     label: "OoS Staff",
-    pages: ["index", "dashboard", "reports", "history", "map"],
+    pages: ["index", "dashboard", "reports", "map"],
     canSubmit: false,
     canViewRecords: true,
     canExport: true
   },
   admin: {
     label: "Administrator",
-    pages: ["index", "survey", "dashboard", "reports", "history", "map"],
+    pages: ["index", "survey", "dashboard", "reports", "map"],
     canSubmit: true,
     canViewRecords: true,
     canExport: true
