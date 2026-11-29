@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded",() => {
     const matchReq = document.getElementById("password_match");
     
     function checkPasswordRequirements(){
-        const lengthValid = newPassword.value.length >= 12;
+        const lengthValid = newPassword.value.length >= 12 && newPassword.value.length <= 32;
         const uppercaseValid = /[A-Z]/.test(newPassword.value);
         const lowercaseValid = /[a-z]/.test(newPassword.value);
         const numberValid = /[0-9]/.test(newPassword.value);
