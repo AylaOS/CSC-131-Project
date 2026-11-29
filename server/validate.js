@@ -67,6 +67,50 @@ function checkBinId(binId, accountNumber, wasteStream) {
   return binId;
 }
 
+/* FR26: check what an administrator typed for a bin and turn it into bins-table columns.
+   Only the keys that were sent are returned, so an edit can change one field at a time. */
+function binFields(input) {
+  const r = input || {};
+  const out = {};
+  if ("accountNumber" in r) {
+    out.account_number = text(r.accountNumber, 20);
+    if (!/^\d{3,10}$/.test(out.account_number)) throw new ValidationError("Account number must be 3 to 10 digits.");
+  }
+  if ("location" in r) {
+    out.location = text(r.location, 120).toUpperCase();
+    if (!out.location) throw new ValidationError("Building or location is required.");
+  }
+  if ("wasteStream" in r) out.waste_stream = oneOf(r.wasteStream, OPTIONS.wasteStreams, "wasteStream");
+  if ("container" in r) {
+    out.container_size = text(r.container, 40).toUpperCase();
+    if (!out.container_size) throw new ValidationError("Container size is required.");
+  }
+  if ("pickupsPerWeek" in r) {
+    const v = r.pickupsPerWeek;
+    out.pickups_per_week = v === "" || v == null ? null : Number(v);
+    if (out.pickups_per_week !== null && !(Number.isInteger(out.pickups_per_week) && out.pickups_per_week >= 0 && out.pickups_per_week <= 14)) {
+      throw new ValidationError("Pickups per week must be a whole number from 0 to 14, or blank.");
+    }
+  }
+  if ("serviceDays" in r) out.service_days = text(r.serviceDays, 40).toUpperCase() || null;
+  if ("notes" in r) out.notes = text(r.notes, 500) || null;
+  if ("active" in r) {
+    if (typeof r.active !== "boolean") throw new ValidationError("\"active\" must be true or false.");
+    out.active = r.active;
+  }
+  return out;
+}
+
+//next free bin ID for an account and stream, e.g. 201003-T3 when T1 and T2 exist (active or not)
+function nextBinId(accountNumber, wasteStream, existingIds) {
+  const prefix = `${accountNumber}-${STREAM_LETTER[wasteStream]}`;
+  let highest = 0;
+  for (const id of existingIds) {
+    if (id.startsWith(prefix) && /^\d+$/.test(id.slice(prefix.length))) highest = Math.max(highest, Number(id.slice(prefix.length)));
+  }
+  return `${prefix}${highest + 1}`;
+}
+
 function buildCollectionRow(input, bin) {
   const r = input || {};
 
@@ -118,4 +162,4 @@ function buildCollectionRow(input, bin) {
   };
 }
 
-module.exports = { checkBinId, buildCollectionRow, ValidationError, OPTIONS };
+module.exports = { checkBinId, binFields, nextBinId, buildCollectionRow, ValidationError, OPTIONS };

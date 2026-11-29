@@ -39,7 +39,8 @@ function requireRole(...allowed) {
         pages: role.pages,
         canSubmit: role.canSubmit,
         canViewRecords: role.canViewRecords,
-        canExport: role.canExport
+        canExport: role.canExport,
+        canManageBins: role.canManageBins
       };
       next();
     } catch (err) {

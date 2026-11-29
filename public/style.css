@@ -236,6 +236,52 @@ h1 {
   color: var(--muted);
 }
 
+/* ---------- Bin management (FR26) ---------- */
+
+.bin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px 16px;
+}
+
+.bin-form-grid .bin-form-wide {
+  grid-column: 1 / -1;
+}
+
+.bin-id-preview {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  font-weight: bold;
+  color: var(--green);
+}
+
+.bins-table tr.inactive td {
+  color: var(--muted);
+}
+
+.bins-table .bin-notes {
+  color: var(--muted);
+}
+
+.bin-actions {
+  white-space: nowrap;
+}
+
+.bin-actions .secondary-button {
+  margin: 0 4px 4px 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* ---------- Home ---------- */
 
 .home-content {

@@ -49,6 +49,35 @@ module.exports = {
     return data;
   },
 
+  /* FR26: bin management for administrators. Collections copy a bin's details when they're
+     saved, so changing or deactivating a bin here never changes past records. */
+
+  //every bin, active or not
+  async listAllBins() {
+    return selectAll(() => supabase.from("bins").select("*").order("bin_id"));
+  },
+
+  //any bin by ID, active or not
+  async findBin(binId) {
+    const { data, error } = await supabase.from("bins").select("*").eq("bin_id", binId).maybeSingle();
+    check(error, "Bin lookup failed");
+    return data;
+  },
+
+  //returns false if the bin ID is already taken
+  async insertBin(row) {
+    const { error } = await supabase.from("bins").insert(row);
+    if (error && error.code === "23505") return false;
+    check(error, "Couldn't add the bin");
+    return true;
+  },
+
+  async updateBin(binId, fields) {
+    const { data, error } = await supabase.from("bins").update(fields).eq("bin_id", binId).select("*").maybeSingle();
+    check(error, "Couldn't update the bin");
+    return data;
+  },
+
   async upsertBins(bins) {
     for (let i = 0; i < bins.length; i += 500) {
       const { error } = await supabase.from("bins").upsert(bins.slice(i, i + 500), { onConflict: "bin_id" });
