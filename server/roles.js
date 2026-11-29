@@ -1,6 +1,5 @@
 // FR3: one place that says what each role can see and do.
-// The server enforces these rules on every /api route. /api/me sends them to the
-// browser, and app.js uses them only to hide pages and buttons the role can't use.
+// The server enforces these rules on every /api route. /api/me sends them to the browser, and app.js uses them only to hide pages and buttons the role can't use.
 
 const ROLES = {
   driver: {
