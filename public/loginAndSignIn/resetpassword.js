@@ -6,7 +6,8 @@ document.addEventListener("DOMContentLoaded",() => {
     const confirmPassword = document.getElementById("confirmPassword");
         
 
-    const lengthReq = document.getElementById("length");
+    const minLengthReq = document.getElementById("min-length");
+    const maxLengthReq = document.getElementById("max-length");
     const uppercaseReq = document.getElementById("uppercase");
     const lowercaseReq = document.getElementById("lowercase");
     const numberReq = document.getElementById("number"); 
@@ -14,21 +15,23 @@ document.addEventListener("DOMContentLoaded",() => {
     const matchReq = document.getElementById("password_match");
     
     function checkPasswordRequirements(){
-        const lengthValid = newPassword.value.length >= 12 && newPassword.value.length <= 32;
+        const minLengthValid = newPassword.value.length >= 12; 
+        const maxLengthValid = newPassword.value.length <= 32;
         const uppercaseValid = /[A-Z]/.test(newPassword.value);
         const lowercaseValid = /[a-z]/.test(newPassword.value);
         const numberValid = /[0-9]/.test(newPassword.value);
         const specialCharValid = /[^A-Za-z0-9]/.test(newPassword.value);
         const matchValid = confirmPassword.value.length > 0 && newPassword.value === confirmPassword.value;
         
-        lengthReq.classList.toggle("valid",lengthValid);
+        minLengthReq.classList.toggle("valid", minLengthValid);
+        maxLengthReq.classList.toggle("valid", maxLengthValid);
         uppercaseReq.classList.toggle("valid", uppercaseValid);
         lowercaseReq.classList.toggle("valid",lowercaseValid);
         numberReq.classList.toggle("valid", numberValid);
         specialReq.classList.toggle("valid", specialCharValid);
         matchReq.classList.toggle("valid", matchValid);
 
-        return (lengthValid && uppercaseValid && lowercaseValid && numberValid && specialCharValid && matchValid);
+        return (minLengthValid && maxLengthValid && uppercaseValid && lowercaseValid && numberValid && specialCharValid && matchValid);
     }
 
     newPassword.addEventListener("input", checkPasswordRequirements);
