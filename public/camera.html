@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#043927">
+
+  <title>Take Collection Photos</title>
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body data-page="camera">
+
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">Driver Portal</p>
+      <h1>Take Collection Photos</h1>
+    </div>
+  </header>
+
+  <main class="form-container">
+
+    <section class="form-introduction">
+
+      <p class="eyebrow">Collection Survey</p>
+
+      <h2>Photograph the Container</h2>
+
+      <p>
+        Take between 1 and 3 photos. Review each photo
+        before accepting.
+      </p>
+
+    </section>
+
+    <!-- Camera interface -->
+    <section class="panel camera-page">
+
+      <!-- Camera title -->
+      <div class="cam-top">
+
+        <strong id="cam-title">Photo 1 of 3</strong>
+
+        <button
+          type="button"
+          class="secondary-button"
+          id="cam-cancel">
+
+          Cancel
+
+        </button>
+
+      </div>
+
+      <!-- Live camera and captured photo -->
+      <div class="cam-view">
+
+        <video
+          id="camera-video"
+          autoplay
+          playsinline
+          muted>
+        </video>
+
+        <img
+          id="camera-review"
+          alt="Photo you took"
+          hidden>
+
+      </div>
+
+      <!-- Camera errors -->
+      <p
+        id="cam-error"
+        class="cam-error"
+        role="alert"
+        hidden>
+      </p>
+
+      <!-- Photo thumbnails -->
+      <div id="cam-thumbs" class="cam-thumbs"></div>
+
+      <!-- Camera controls -->
+      <div class="cam-controls">
+
+        <button
+          type="button"
+          class="primary-button"
+          id="cam-shoot">
+
+          Take Photo
+
+        </button>
+
+        <button
+          type="button"
+          class="secondary-button"
+          id="cam-switch"
+          hidden>
+
+          Switch Camera
+
+        </button>
+
+        <button
+          type="button"
+          class="secondary-button"
+          id="cam-another"
+          hidden>
+
+          Take Another
+
+        </button>
+
+        <button
+          type="button"
+          class="secondary-button"
+          id="cam-retake"
+          hidden>
+
+          Retake
+
+        </button>
+
+        <button
+          type="button"
+          class="secondary-button"
+          id="cam-delete"
+          hidden>
+
+          Delete
+
+        </button>
+
+        <button
+          type="button"
+          class="primary-button"
+          id="cam-accept"
+          disabled>
+
+          Accept Photos
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Collection Survey · Driver Portal</p>
+  </footer>
+
+  <!-- JavaScript -->
+  <script src="photo-storage.js"></script>
+  <script src="camera.js"></script>
+
+</body>
+
+</html>

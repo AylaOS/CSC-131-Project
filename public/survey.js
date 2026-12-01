@@ -34,6 +34,7 @@
     damageType: $("#damage-type"),
     photo: $("#photo"),
     previews: $("#photo-previews"),
+    cameraOpen: $("#camera-open"),
     notes: $("#notes"),
     error: $("#form-error"),
     submit: form.querySelector('button[type="submit"]'),
@@ -69,6 +70,7 @@
       el.bin.disabled = true; //until the location is picked
       el.driver.readOnly = true; 
       lockBinFields();
+      await restoreAcceptedPhotos();
 
       // QR labels open survey.html?binId=... and preselect that bin.
       const qrBinId = new URLSearchParams(window.location.search).get("binId");
@@ -89,6 +91,10 @@
 
     form.addEventListener("submit", onSubmit);
     el.newRecord.addEventListener("click", resetForNextRecord);
+
+    el.cameraOpen.addEventListener("click", () => {
+      window.location.href = "camera.html";
+    });
   }
 
   /* FR32: form options and bins come from the server when online (and are saved on this
@@ -235,9 +241,39 @@
   }
 
   // PHOTOS
+  // Retrieve photos saved by camera.html.
+  async function restoreAcceptedPhotos() {
+    try {
+      const savedPhotos = await PhotoStorage.getPhotos();
+
+      if (!savedPhotos.length) return;
+
+      const transfer = new DataTransfer();
+
+      savedPhotos.slice(0, MAX_PHOTOS).forEach(file => {
+        transfer.items.add(file);
+      });
+
+      el.photo.files = transfer.files;
+
+      // Run the existing photo compression and preview logic.
+      await onPhotosPicked();
+
+    } catch (err) {
+      showError("Couldn't retrieve your accepted photos. Please try again.");
+    }
+  }
 
   async function onPhotosPicked() {
     const files = [...el.photo.files];
+
+    // Keep manually selected photos available if the driver opens the camera.
+  try {
+    await PhotoStorage.savePhotos(files.slice(0, MAX_PHOTOS));
+  } catch (err) {
+    showError("Couldn't temporarily save your photos.");
+  }
+
     if (files.length > MAX_PHOTOS) showError(`Only the first ${MAX_PHOTOS} photos will be used.`);
     else hideError();
 
@@ -385,6 +421,9 @@
   }
 
   function showSuccess(record, { recordId, offline = false }) {
+    PhotoStorage.clearPhotos().catch(() => {
+      console.warn("Couldn't clear temporary photos.");
+    });
     const bin = findBin(record.binId);
     const where = `bin ${record.binId}${bin ? ` at ${bin.location}` : ""}`;
     el.successTitle.textContent = offline ? "Saved on this device" : "Collection record submitted";

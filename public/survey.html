@@ -135,10 +135,34 @@
       <fieldset>
         <legend>Photos and comments</legend>
 
-        <label for="photo">Photographs of the container or contents</label>
-        <input type="file" id="photo" name="photo" accept="image/*" capture="environment" multiple required>
-        <p class="help-text">Opens the camera on phones. Up to 3 photos.</p>
-        <div id="photo-previews" class="photo-previews"></div>
+        <span class="field-label" id="photo-label">
+          Photographs of the container or contents</span>
+        <p class="help-text">
+          Take 1 to 3 photos. You can check each one and retake it
+          before you accept.</p>
+
+        <div id="camera" class="camera">
+
+        <button type="button" class="primary-button"
+          id="camera-open">
+          Take Photos
+        </button>
+
+        <p id="camera-count" class="help-text" role="status">
+          No photos added.
+        </p>
+
+        <p id="camera-error" class="form-error"
+          role="alert" hidden></p>
+
+      </div>
+
+      <label for="photo">Or choose photos from your device</label>
+
+      <input type="file" id="photo" name="photo"
+        accept="image/*" multiple required>
+
+      <div id="photo-previews" class="photo-previews"></div>
 
         <label for="notes">Additional comments (optional)</label>
         <textarea id="notes" name="comments" rows="3"></textarea>
@@ -150,6 +174,7 @@
     </form>
   </main>
 
+
   <footer>
     <p>Signed in as <span data-user-name></span> (<span data-role-label></span>)</p>
   </footer>
@@ -158,6 +183,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="app.js"></script>
   <script src="outbox.js"></script>
+  <script src="photo-storage.js"></script>
   <script src="survey.js"></script>
 </body>
 </html>
