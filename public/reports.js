@@ -141,7 +141,7 @@
     table("recommendations",["Bin ID","Location","Waste stream","Records","Avg. fullness","Low-fill pickups","Full / overflow","Recommendation"],binSummary.map(b=>[b.binId,b.location,b.stream,b.total,fullness(b.average),b.lowCount,b.fullCount,b.recommendation]),"No matching bin records.");
     renderRequests();
   }
-  // Carbon: low-fill pickups x diesel gal per pickup x kg CO2e per gal. 0.393 kg CO2 per mile = typical passenger car.
+  // Carbon: low-fill pickups x CNG diesel-gallon-equivalents (DGE) per pickup x kg CO2e per DGE. 0.393 kg CO2 per mile = typical passenger car.
   const KG_PER_CAR_MILE = 0.393;
   const numVal = id => Math.max(0, Number($(id).value) || 0);
   const carbonKg = n => n * numVal("a-fuel") * numVal("a-co2");
@@ -157,7 +157,7 @@
   function renderSavings(unavailable) {
     const n = view.filter(low).length;
     const val=id=>Math.max(0,Number($(id).value)||0);
-    kpis("savings",[["Potential avoided pickups",unavailable?"—":n,"Review before changing routes"],["Estimated cost savings",unavailable?"—":money(n*val("a-cost")),"Illustrative, not actual savings"],["Estimated labor saved",unavailable?"—":(n*val("a-minutes")/60).toFixed(1)+" hr","If all flagged pickups are avoided"],["Estimated diesel saved",unavailable?"—":(n*val("a-fuel")).toFixed(2)+" gal","Illustrative estimate"]]);
+    kpis("savings",[["Potential avoided pickups",unavailable?"—":n,"Review before changing routes"],["Estimated cost savings",unavailable?"—":money(n*val("a-cost")),"Illustrative, not actual savings"],["Estimated labor saved",unavailable?"—":(n*val("a-minutes")/60).toFixed(1)+" hr","If all flagged pickups are avoided"],["Estimated CNG saved",unavailable?"—":(n*val("a-fuel")).toFixed(2)+" DGE","Illustrative estimate"]]);
   }
   function renderRequests() {
     const requests=view.flatMap(r=>[
