@@ -82,17 +82,17 @@
       <div class="assumptions no-print">
         <div class="filter-field"><label for="a-cost">Cost per pickup ($)</label><input type="number" id="a-cost" min="0" step="0.5" value="15"></div>
         <div class="filter-field"><label for="a-minutes">Labor minutes per pickup</label><input type="number" id="a-minutes" min="0" step="1" value="6"></div>
-        <div class="filter-field"><label for="a-fuel">Fuel per pickup (gal diesel)</label><input type="number" id="a-fuel" min="0" step="0.01" value="0.1"></div>
+        <div class="filter-field"><label for="a-fuel">Fuel per pickup (DGE of CNG)</label><input type="number" id="a-fuel" min="0" step="0.01" value="0.1"></div>
       </div>
       <div class="kpi-grid" id="savings"></div>
     </section>
 
     <section class="panel">
       <h2>Estimated carbon emissions from low-fill pickups</h2>
-      <p class="panel-sub">Diesel burned on completed pickups below <span data-rule="lowFill">50</span>% full, converted to CO<sub>2</sub>e.
-        It uses the fuel-per-pickup value above, so change it there. The emission factor is a standard published figure; confirm it against your fleet's fuel type.</p>
+      <p class="panel-sub">Compressed natural gas (CNG) burned on completed pickups below <span data-rule="lowFill">50</span>% full, converted to CO<sub>2</sub>e.
+        It uses the fuel-per-pickup value above, so change it there. The emission factor is a standard published figure for CNG (about 53.06 kg CO<sub>2</sub> per MMBtu × 0.1295 MMBtu per diesel-gallon equivalent); confirm it against your fleet's fuel and fueling source.</p>
       <div class="assumptions no-print">
-        <div class="filter-field"><label for="a-co2">kg CO₂e per gallon of diesel</label><input type="number" id="a-co2" min="0" step="0.01" value="10.21"></div>
+        <div class="filter-field"><label for="a-co2">kg CO₂e per DGE of CNG</label><input type="number" id="a-co2" min="0" step="0.01" value="6.87"></div>
       </div>
       <div class="kpi-grid" id="carbon"></div>
     </section>
@@ -145,4 +145,3 @@
   <script src="reports.js"></script>
 </body>
 </html>
-
